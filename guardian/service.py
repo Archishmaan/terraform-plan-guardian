@@ -9,10 +9,12 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
+from .agent import ASK
 from .checks import review
 
 log = logging.getLogger("guardian")
 APP = "guardian"
+MAX_WORDS = 220  # the prompt asks for 150
 TIMEOUT_S = float(os.getenv("AGENT_TIMEOUT_S", "45"))
 ADDRESS = re.compile(r"\b(?:module\.[\w-]+(?:\[[^\]\s]+\])?\.)*(?:google|aws|azurerm|oci)_\w+\.[\w-]+(?:\[[^\]\s]+\])?")
 
@@ -21,13 +23,18 @@ def fallback(r: dict) -> str:
     if not r["findings"]:
         return f"Verdict: {r['verdict']}. {len(r['changes'])} change(s), no rule broken."
     return f"Verdict: {r['verdict']}.\n" + "\n".join(
-        f"- {f['address']}: {f['detail']} ({f['rule']})" for f in r["findings"])
+        f"- {f['address']}: {f['detail']}. Safer option: {f['fix']}" for f in r["findings"])
 
 
 def problem_with(text: str, r: dict) -> str | None:
-    """An explanation is used only if it is about this plan and covers every blocker."""
+    """An explanation is used only if it leads with the right verdict, stays short, is about
+    this plan and covers every blocker."""
     if not text.strip():
         return "empty"
+    if not re.match(rf"\W*verdict\W+{r['verdict'].replace('_', '[ _]')}\b", text, re.I):
+        return "does not start with the verdict"
+    if len(text.split()) > MAX_WORDS:
+        return f"too long: {len(text.split())} words"
     invented = set(ADDRESS.findall(text)) - {c["address"] for c in r["changes"]}
     if invented:
         return f"unknown resources: {sorted(invented)}"
@@ -56,7 +63,7 @@ class Reviewer:
         s = await self.sessions.create_session(app_name=APP, user_id="ci", state={"review": r})
         try:
             text = ""
-            ask = types.Content(role="user", parts=[types.Part(text="Explain this review.")])
+            ask = types.Content(role="user", parts=[types.Part(text=ASK)])
             async for event in self.runner.run_async(user_id="ci", session_id=s.id, new_message=ask,
                                                      run_config=RunConfig(max_llm_calls=6)):
                 if event.is_final_response() and event.content and event.content.parts:

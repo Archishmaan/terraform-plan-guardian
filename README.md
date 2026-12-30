@@ -89,7 +89,8 @@ Then post `plan.json` to `/review`. Plan files can contain secrets, so do not co
 |---|---|---|
 | Code decides, the model explains | A model can be talked round, and its answers vary | New risks need new rules |
 | The model gets attribute names, never values | Plans can hold passwords in plain text | It cannot comment on a specific value |
-| Each explanation is checked against the plan | Stops made-up resources and missed blockers | Some usable explanations are thrown away |
+| Each explanation is checked against the plan | Stops made-up resources, missed blockers, wrong verdicts and rambling | Some usable explanations are thrown away |
+| The rules supply each safer option | A small model left them out when asked to think of them | The advice is general |
 | If the model fails, the verdict is still returned | A CI gate should not depend on a model | The text is plainer |
 | Sessions in memory, deleted after each review | Reviews are independent, so any instance can serve any request | No follow-up questions |
 

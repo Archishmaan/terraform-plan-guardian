@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export OLLAMA_API_BASE="${OLLAMA_API_BASE:-http://127.0.0.1:11434}"
+export LITELLM_LOCAL_MODEL_COST_MAP=True  # do not fetch a price list; local models are free
 say() { printf '\n==> %s\n' "$*"; }
 up() { curl -fsS -m 3 "$OLLAMA_API_BASE/api/tags" >/dev/null 2>&1; }
 

@@ -3,7 +3,7 @@
 The verdict is decided here, in plain code. The model never sees attribute
 values and cannot change the verdict.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 STATEFUL = {
     "google_sql_database_instance", "google_storage_bucket", "google_bigquery_dataset",
@@ -15,12 +15,24 @@ PUBLIC_MEMBERS = {"allUsers", "allAuthenticatedUsers"}
 BROAD_ROLES = {"roles/owner", "roles/editor"}
 
 
+# Safer options are written here, so the model passes them on instead of inventing them.
+FIXES = {
+    "stateful-destroy": "Avoid the change that forces it, or migrate the data first; add lifecycle prevent_destroy.",
+    "destroy": "Confirm nothing depends on it; use create_before_destroy if it is being replaced.",
+    "open-ingress": "Limit the source range to known networks, or use a private path such as IAP or a VPN.",
+    "unknown-ingress": "Set the source range from a value known at plan time, then plan again.",
+    "public-iam": "Grant access to a named group or service account instead.",
+    "broad-role": "Use a predefined or custom role with only the permissions needed.",
+}
+
+
 @dataclass(frozen=True)
 class Finding:
     rule: str
     severity: str  # "block" or "approval"
     address: str
     detail: str
+    fix: str = ""
 
 
 def summarise(plan: dict) -> list[dict]:
@@ -92,7 +104,7 @@ def run_checks(plan: dict) -> list[Finding]:
                 found.append(Finding("public-iam", "block", addr, "grants access to everyone"))
             if after.get("role") in BROAD_ROLES:
                 found.append(Finding("broad-role", "approval", addr, "grants a project-wide owner or editor role"))
-    return found
+    return [replace(f, fix=FIXES[f.rule]) for f in found]
 
 
 def verdict(findings: list[Finding]) -> str:

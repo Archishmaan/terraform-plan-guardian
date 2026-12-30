@@ -10,9 +10,9 @@ from google.adk.agents.run_config import RunConfig
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
-from guardian.agent import build_agent
+from guardian.agent import ASK, build_agent
 from guardian.checks import review
-from guardian.service import problem_with
+from guardian.service import fallback, problem_with
 
 
 async def main(path):
@@ -21,7 +21,7 @@ async def main(path):
     print(f"Model:   {os.getenv('MODEL', 'gemini-3.5-flash')}\nVerdict: {r['verdict']} (decided by the rules)\n")
     runner = InMemoryRunner(agent=build_agent(), app_name="try")
     s = await runner.session_service.create_session(app_name="try", user_id="me", state={"review": r})
-    ask = types.Content(role="user", parts=[types.Part(text="Explain this review.")])
+    ask = types.Content(role="user", parts=[types.Part(text=ASK)])
     text, tools = "", 0
     async for e in runner.run_async(user_id="me", session_id=s.id, new_message=ask,
                                     run_config=RunConfig(max_llm_calls=6)):
@@ -35,11 +35,11 @@ async def main(path):
     print(f"\n[agent says]\n{text}\n")
     problem = problem_with(text, r)
     if problem:
-        print(f"CHECK FAILED: {problem}. The service would show the rule text instead.")
+        print(f"CHECK FAILED: {problem}. \nThe service would show this instead:\n\n{fallback(r)}")
     elif not tools:
         print("CHECK FAILED: the agent never called a tool.")
     else:
-        print("AGENT WORKS: it used its tools, and its explanation matches the plan.")
+        print("AGENT WORKS: it used its tools, and its explanation passed every check.")
     return 1 if problem or not tools else 0
 
 

@@ -77,7 +77,16 @@ def test_attribute_values_never_reach_the_model():
     assert "not-a-real-secret" not in "".join(llm.seen)
 
 
+# Shortened from a real llama3.1 run: right addresses, but it describes the job instead of doing it.
+RAMBLING = ("The review is performed by a tool called plan_guardian. The tool calls the get_findings function. "
+            "In this case, the review includes google_sql_database_instance.orders and "
+            "google_compute_firewall.ssh. The safer option is not provided.")
+
+
 @pytest.mark.parametrize("answer", [
+    RAMBLING,
+    GOOD + " word" * 250,
+    GOOD.replace("block", "pass"),
     GOOD + " Also check google_storage_bucket.invented.",  # made-up resource
     "Looks fine, verdict pass.",                           # hides the blockers
     "",
@@ -86,7 +95,7 @@ def test_attribute_values_never_reach_the_model():
 def test_bad_explanations_fall_back_to_the_rules(answer):
     r, _ = run(answer)
     assert (r["verdict"], r["explained_by"]) == ("block", "rules")
-    assert "google_compute_firewall.ssh" in r["explanation"]
+    assert "google_compute_firewall.ssh" in r["explanation"] and "Safer option" in r["explanation"]
 
 
 def test_api(monkeypatch):
