@@ -1,0 +1,7 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {"address": "google_storage_bucket.logs", "type": "google_storage_bucket", "name": "logs",
+     "change": {"actions": ["create"], "before": null, "after": {"name": "acme-logs", "location": "ASIA-SOUTH1"}, "after_unknown": {"id": true}}}
+  ]
+}

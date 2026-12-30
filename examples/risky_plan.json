@@ -1,0 +1,13 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {"address": "google_sql_database_instance.orders", "type": "google_sql_database_instance", "name": "orders",
+     "change": {"actions": ["delete", "create"], "before": {"name": "orders", "region": "asia-south1", "root_password": "not-a-real-secret"},
+                "after": {"name": "orders", "region": "asia-south2", "root_password": "not-a-real-secret"}, "after_unknown": {"connection_name": true}}},
+    {"address": "google_compute_firewall.ssh", "type": "google_compute_firewall", "name": "ssh",
+     "change": {"actions": ["create"], "before": null,
+                "after": {"name": "ssh", "direction": "INGRESS", "allow": [{"protocol": "tcp", "ports": ["22"]}], "source_ranges": ["0.0.0.0/0"]}, "after_unknown": {}}},
+    {"address": "module.app.google_cloud_run_v2_service.api", "type": "google_cloud_run_v2_service", "name": "api",
+     "change": {"actions": ["update"], "before": {"description": "v1"}, "after": {"description": "v2"}, "after_unknown": {}}}
+  ]
+}
